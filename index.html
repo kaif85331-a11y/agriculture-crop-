@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fasal Rakshak — Crop Disease Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E2A1A;
+    --paper:#EFEAD8;
+    --card:#FBF9F1;
+    --leaf:#3F6634;
+    --leaf-dark:#2A4523;
+    --teal:#2E7D5B;
+    --gold:#C99A2E;
+    --rust:#B5482A;
+    --line:#D8D0B8;
+    --muted:#6B6A55;
+    --radius-card: 10px;
+    --radius-pill: 999px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    letter-spacing:0.2px;
+    line-height:1.05;
+    color:var(--leaf-dark);
+  }
+  a{color:inherit;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px;}
+
+  /* Header */
+  header.top{
+    background:var(--leaf-dark);
+    color:#F4F1E4;
+    padding:36px 0 30px;
+    border-bottom:4px solid var(--gold);
+  }
+  header.top h1{color:#fff;font-size:42px;margin:0 0 4px;}
+  header.top p{margin:0;color:#CFE0C6;font-size:16px;max-width:520px;}
+  .brandmark{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .brandmark span.tag{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12px;
+    background:var(--gold);color:#3A2C05;padding:3px 10px;border-radius:var(--radius-pill);
+  }
+
+  main{padding:34px 0 60px;}
+  section{margin-bottom:38px;}
+  section > h2{font-size:26px;margin:0 0 4px;}
+  section > .sub{color:var(--muted);font-size:14.5px;margin:0 0 18px;max-width:560px;}
+
+  /* Upload card */
+  .upload-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-card);
+    padding:26px;
+  }
+  .dropzone{
+    border:2px dashed #A9A489;
+    border-radius:8px;
+    padding:34px 18px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:#F5F2E6;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color:var(--leaf);
+    background:#EEF3E9;
+  }
+  .dropzone svg{width:38px;height:38px;color:var(--leaf);margin-bottom:10px;}
+  .dropzone p{margin:0;font-size:15px;}
+  .dropzone .hint{color:var(--muted);font-size:13px;margin-top:4px;}
+  input[type=file]{display:none;}
+  .btn-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border-radius:8px;
+    border:none;
+    padding:11px 18px;
+    cursor:pointer;
+    transition:transform .08s, opacity .15s;
+  }
+  button:active{transform:scale(0.97);}
+  .btn-primary{background:var(--leaf);color:#fff;}
+  .btn-primary:hover{background:var(--leaf-dark);}
+  .btn-ghost{background:transparent;color:var(--leaf-dark);border:1.5px solid var(--leaf-dark);}
+  .btn-ghost:hover{background:#E7E2CE;}
+  .btn-small{padding:7px 12px;font-size:12.5px;}
+  .btn-danger-ghost{background:transparent;color:var(--rust);border:1.5px solid var(--rust);}
+
+  .preview-row{display:flex;gap:18px;margin-top:18px;align-items:flex-start;flex-wrap:wrap;}
+  .preview-row img{width:150px;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--line);}
+
+  /* Result card */
+  .result-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:5px solid var(--leaf);
+    border-radius:var(--radius-card);
+    padding:22px 24px;
+    display:none;
+  }
+  .result-card.show{display:block;}
+  .result-card.sev-high{border-left-color:var(--rust);}
+  .result-card.sev-med{border-left-color:var(--gold);}
+  .result-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;}
+  .result-head h3{font-size:24px;margin:0;}
+  .confidence{font-size:13px;color:var(--muted);}
+  .badge{
+    font-size:12px;font-weight:600;padding:4px 11px;border-radius:var(--radius-pill);
+    background:#E4EEDD;color:var(--leaf-dark);white-space:nowrap;
+  }
+  .badge.high{background:#F5DED4;color:var(--rust);}
+  .badge.med{background:#F3E7C9;color:#7A5A0E;}
+  .result-body{margin-top:14px;}
+  .result-body p{margin:0 0 10px;font-size:14.5px;}
+  .disclaimer{
+    margin-top:16px;font-size:12.5px;color:var(--muted);
+    background:#F2EEDD;border:1px solid var(--line);border-radius:6px;padding:10px 12px;
+  }
+
+  /* Treatment */
+  .treat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:640px){.treat-grid{grid-template-columns:1fr;}}
+  .treat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);padding:18px 20px;}
+  .treat-card h4{margin:0 0 10px;font-size:15px;font-family:'Inter';font-weight:600;color:var(--leaf-dark);}
+  .treat-card ol, .treat-card ul{margin:0;padding-left:19px;font-size:14px;}
+  .treat-card li{margin-bottom:7px;}
+
+  /* Reminder */
+  .reminder-form{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);
+    padding:20px 22px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;
+  }
+  .field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);}
+  .field input, .field select{
+    font-family:'Inter';font-size:14px;padding:9px 10px;border-radius:6px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);min-width:170px;
+  }
+  .reminder-list{margin-top:16px;display:flex;flex-direction:column;gap:10px;}
+  .reminder-item{
+    background:var(--card);border:1px solid var(--line);border-radius:8px;
+    padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .reminder-item.done{opacity:0.55;}
+  .reminder-item .meta{font-size:13.5px;}
+  .reminder-item .meta strong{display:block;font-size:14.5px;color:var(--leaf-dark);}
+  .reminder-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .empty{color:var(--muted);font-size:14px;font-style:normal;padding:8px 2px;}
+
+  /* Suppliers */
+  .supplier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .supplier-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);padding:16px 18px;}
+  .supplier-card h4{margin:0 0 3px;font-size:16px;font-family:'Inter';font-weight:600;}
+  .supplier-card .role{font-size:12.5px;color:var(--muted);margin-bottom:10px;}
+  .wa-link{
+    display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#fff;
+    padding:8px 13px;border-radius:7px;font-size:13px;font-weight:600;text-decoration:none;
+  }
+  .wa-link:hover{background:#256B4D;}
+
+  /* History */
+  .history-list{display:flex;flex-direction:column;gap:8px;}
+  .history-item{
+    display:flex;justify-content:space-between;font-size:13.5px;
+    padding:9px 14px;background:var(--card);border:1px solid var(--line);border-radius:7px;
+  }
+  .history-item .date{color:var(--muted);}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 0 40px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brandmark">
+      <h1>Fasal Rakshak</h1>
+      <span class="tag">prototype</span>
+    </div>
+    <p>Upload a photo of an affected crop leaf to get a likely diagnosis, treatment steps, and nearby supplier contacts.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="upload-section">
+    <h2>Check a crop</h2>
+    <p class="sub">Works best with a clear, close-up photo of the affected leaf in daylight.</p>
+    <div class="upload-card">
+      <div class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 3v12M7 8l5-5 5 5"/></svg>
+        <p>Drop a leaf photo here, or tap to choose one</p>
+        <p class="hint">JPG or PNG</p>
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="chooseBtn">Choose photo</button>
+        <button class="btn-ghost" id="cameraBtn">Use camera</button>
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+      <div class="preview-row" id="previewRow" style="display:none;">
+        <img id="previewImg" alt="Uploaded crop photo">
+        <div>
+          <div id="analyzingText" style="font-size:14px;color:var(--muted);"></div>
+          <div class="btn-row" style="justify-content:flex-start;margin-top:10px;">
+            <button class="btn-ghost btn-small" id="resetBtn">Upload a different photo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="result-section" style="display:none;">
+    <h2>Diagnosis</h2>
+    <div class="result-card" id="resultCard">
+      <div class="result-head">
+        <div>
+          <h3 id="diseaseName"></h3>
+          <div class="confidence" id="confidenceText"></div>
+        </div>
+        <span class="badge" id="severityBadge"></span>
+      </div>
+      <div class="result-body">
+        <p id="symptomsText"></p>
+      </div>
+      <div class="disclaimer">This is a prototype estimate from an on-screen colour analysis, not a trained plant-pathology model. Confirm before spending on treatment — a local agriculture extension officer can verify the diagnosis in person.</div>
+    </div>
+  </section>
+
+  <section id="treatment-section" style="display:none;">
+    <h2>Treatment</h2>
+    <p class="sub">Two routes — pick based on what's available to you and how far along the infection is.</p>
+    <div class="treat-grid">
+      <div class="treat-card">
+        <h4>Organic / low-cost first</h4>
+        <ol id="organicSteps"></ol>
+      </div>
+      <div class="treat-card">
+        <h4>If it keeps spreading</h4>
+        <ol id="chemicalSteps"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="reminder-section" style="display:none;">
+    <h2>Set a treatment reminder</h2>
+    <p class="sub">Diseases like this need repeat treatment — a reminder helps you keep the schedule.</p>
+    <div class="reminder-form">
+      <div class="field">
+        <label for="remDate">Remind me on</label>
+        <input type="date" id="remDate">
+      </div>
+      <div class="field">
+        <label for="remNote">What to do</label>
+        <input type="text" id="remNote" placeholder="e.g. Second spray" style="min-width:220px;">
+      </div>
+      <button class="btn-primary" id="addReminderBtn">Save reminder</button>
+    </div>
+    <div class="reminder-list" id="reminderList"></div>
+  </section>
+
+  <section id="supplier-section">
+    <h2>Nearby suppliers</h2>
+    <p class="sub">Sample contacts — swap these for real suppliers in your area before you rely on this list.</p>
+    <div class="supplier-grid" id="supplierGrid"></div>
+  </section>
+
+  <section id="history-section" style="display:none;">
+    <h2>Past scans</h2>
+    <div class="history-list" id="historyList"></div>
+  </section>
+
+</main>
+
+<footer>Fasal Rakshak — a working prototype. Image analysis is simulated on-device; no photo is uploaded anywhere.</footer>
+
+<script>
+// ---------- Disease knowledge base ----------
+const DISEASES = {
+  healthy: {
+    name: "No disease detected",
+    severity: "low",
+    symptoms: "Leaf colour and texture look within a normal range. Keep monitoring, especially the undersides of leaves and new growth.",
+    organic: ["Keep monitoring weekly, especially after rain", "Maintain spacing between plants for airflow", "Remove any single yellowing leaves as a precaution"],
+    chemical: ["No treatment needed right now", "Re-check with this tool if new spots appear"]
+  },
+  blight: {
+    name: "Leaf Blight (likely)",
+    severity: "high",
+    symptoms: "Dark, irregular brown patches with a slightly wet or scorched look, often starting at leaf edges or tips.",
+    organic: ["Remove and burn or bury affected leaves — don't compost them", "Avoid overhead watering; water at the base instead", "Apply a copper-based organic fungicide every 7 days"],
+    chemical: ["Apply a mancozeb or chlorothalonil-based fungicide per label dose", "Repeat after 10–14 days or after heavy rain", "Rotate the crop next season if blight recurs"]
+  },
+  mildew: {
+    name: "Powdery Mildew (likely)",
+    severity: "med",
+    symptoms: "A white to greyish powder-like coating on leaf surfaces, usually starting on older, lower leaves.",
+    organic: ["Spray a diluted milk solution (1 part milk to 9 parts water) weekly", "Improve airflow by thinning crowded plants", "Neem oil spray in the early evening"],
+    chemical: ["Apply a sulfur-based or potassium bicarbonate fungicide", "Avoid spraying in direct sun or above 30°C to prevent leaf burn", "Repeat every 7–10 days until clear"]
+  },
+  rust: {
+    name: "Yellow Rust (likely)",
+    severity: "high",
+    symptoms: "Yellow-orange streaks or pustules, often in stripes along the leaf, common in wheat and cereal crops.",
+    organic: ["Remove severely infected leaves early to slow spread", "Ensure balanced nitrogen — excess nitrogen worsens rust", "Encourage airflow between rows"],
+    chemical: ["Apply a triazole-based fungicide as soon as pustules appear", "A second application after 15–20 days if pressure is high", "Choose rust-resistant varieties for next sowing"]
+  },
+  spot: {
+    name: "Leaf Spot (likely)",
+    severity: "med",
+    symptoms: "Small, circular brown or black spots, sometimes with a yellow ring (halo) around each spot.",
+    organic: ["Remove fallen infected leaves from the field", "Rotate crops to break the disease cycle", "Apply neem oil or a copper spray every 10 days"],
+    chemical: ["Apply a broad-spectrum fungicide (e.g. chlorothalonil)", "Avoid working in the field when leaves are wet", "Repeat as per label until new growth is clean"]
+  }
+};
+
+const badgeClassFor = sev => sev === "high" ? "high" : sev === "med" ? "med" : "";
+const badgeTextFor = sev => sev === "high" ? "Act soon" : sev === "med" ? "Watch closely" : "Low concern";
+
+// ---------- Elements ----------
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const cameraInput = document.getElementById('cameraInput');
+const chooseBtn = document.getElementById('chooseBtn');
+const cameraBtn = document.getElementById('cameraBtn');
+const previewRow = document.getElementById('previewRow');
+const previewImg = document.getElementById('previewImg');
+const analyzingText = document.getElementById('analyzingText');
+const resetBtn = document.getElementById('resetBtn');
+
+const resultSection = document.getElementById('result-section');
+const resultCard = document.getElementById('resultCard');
+const diseaseName = document.getElementById('diseaseName');
+const confidenceText = document.getElementById('confidenceText');
+const severityBadge = document.getElementById('severityBadge');
+const symptomsText = document.getElementById('symptomsText');
+
+const treatmentSection = document.getElementById('treatment-section');
+const organicSteps = document.getElementById('organicSteps');
+const chemicalSteps = document.getElementById('chemicalSteps');
+
+const reminderSection = document.getElementById('reminder-section');
+const reminderList = document.getElementById('reminderList');
+const remDate = document.getElementById('remDate');
+const remNote = document.getElementById('remNote');
+const addReminderBtn = document.getElementById('addReminderBtn');
+
+const historySection = document.getElementById('history-section');
+const historyList = document.getElementById('historyList');
+
+let currentDiagnosisKey = null;
+let currentDiagnosisName = null;
+
+// ---------- Upload wiring ----------
+chooseBtn.addEventListener('click', () => fileInput.click());
+cameraBtn.addEventListener('click', () => cameraInput.click());
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+cameraInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+['dragover','dragenter'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+['dragleave','drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+dropzone.addEventListener('drop', e => { if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+resetBtn.addEventListener('click', () => {
+  previewRow.style.display = 'none';
+  resultSection.style.display = 'none';
+  treatmentSection.style.display = 'none';
+  reminderSection.style.display = 'none';
+  fileInput.value = '';
+  cameraInput.value = '';
+});
+
+function handleFile(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    previewRow.style.display = 'flex';
+    analyzingText.textContent = 'Analysing photo…';
+    resultSection.style.display = 'none';
+    treatmentSection.style.display = 'none';
+    reminderSection.style.display = 'none';
+    const img = new Image();
+    img.onload = () => setTimeout(() => analyzeImage(img), 500);
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------- Simple on-device colour-based heuristic ----------
+// Note: this is a stand-in for a trained image classifier (e.g. a Teachable
+// Machine model). It buckets the leaf photo by dominant colour signature.
+function analyzeImage(img){
+  const canvas = document.createElement('canvas');
+  const size = 100;
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size).data;
+
+  let green=0, yellow=0, brown=0, white=0, total=0;
+  for (let i=0; i<data.length; i+=4){
+    const r=data[i], g=data[i+1], b=data[i+2];
+    total++;
+    if (g > r && g > b && g > 60) { green++; continue; }
+    if (r > 150 && g > 130 && b < 110) { yellow++; continue; }
+    if (r > 90 && r < 170 && g < 120 && b < 90) { brown++; continue; }
+    if (r > 180 && g > 180 && b > 180) { white++; continue; }
+  }
+  const ratios = {
+    green: green/total, yellow: yellow/total, brown: brown/total, white: white/total
+  };
+
+  let key = 'healthy';
+  let confidence = 0.6;
+  if (ratios.white > 0.12){ key='mildew'; confidence = 0.55 + ratios.white; }
+  else if (ratios.brown > 0.18){ key='blight'; confidence = 0.55 + ratios.brown*0.8; }
+  else if (ratios.yellow > 0.22){ key='rust'; confidence = 0.5 + ratios.yellow*0.6; }
+  else if (ratios.brown > 0.08 && ratios.yellow > 0.05){ key='spot'; confidence = 0.5 + ratios.brown; }
+  else if (ratios.green > 0.55){ key='healthy'; confidence = 0.55 + ratios.green*0.3; }
+  else { key='spot'; confidence = 0.5; }
+
+  confidence = Math.min(0.94, Math.max(0.5, confidence));
+  showResult(key, confidence);
+}
+
+function showResult(key, confidence){
+  currentDiagnosisKey = key;
+  const d = DISEASES[key];
+  currentDiagnosisName = d.name;
+  analyzingText.textContent = 'Analysis complete.';
+
+  diseaseName.textContent = d.name;
+  confidenceText.textContent = `Estimated confidence: ${Math.round(confidence*100)}%`;
+  symptomsText.textContent = d.symptoms;
+  severityBadge.textContent = badgeTextFor(d.severity);
+  severityBadge.className = 'badge ' + badgeClassFor(d.severity);
+  resultCard.className = 'result-card show sev-' + d.severity;
+  resultSection.style.display = 'block';
+
+  organicSteps.innerHTML = d.organic.map(s => `<li>${s}</li>`).join('');
+  chemicalSteps.innerHTML = d.chemical.map(s => `<li>${s}</li>`).join('');
+  treatmentSection.style.display = key === 'healthy' ? 'none' : 'block';
+
+  reminderSection.style.display = key === 'healthy' ? 'none' : 'block';
+
+  saveHistoryEntry(d.name, Math.round(confidence*100));
+  loadHistory();
+}
+
+// ---------- Reminders (persisted via window.storage) ----------
+async function loadReminders(){
+  try{
+    const res = await window.storage.get('reminders', false);
+    return res ? JSON.parse(res.value) : [];
+  }catch(e){ return []; }
+}
+async function saveReminders(list){
+  try{ await window.storage.set('reminders', JSON.stringify(list), false); }
+  catch(e){ console.error('Could not save reminder', e); }
+}
+
+addReminderBtn.addEventListener('click', async () => {
+  if (!remDate.value){ remDate.focus(); return; }
+  const list = await loadReminders();
+  list.push({
+    id: Date.now().toString(),
+    date: remDate.value,
+    note: remNote.value || 'Treatment reminder',
+    disease: currentDiagnosisName || 'General',
+    done: false
+  });
+  await saveReminders(list);
+  remDate.value=''; remNote.value='';
+  renderReminders(list);
+});
+
+function renderReminders(list){
+  list.sort((a,b)=> a.date.localeCompare(b.date));
+  if (list.length === 0){
+    reminderList.innerHTML = '<div class="empty">No reminders saved yet.</div>';
+    return;
+  }
+  reminderList.innerHTML = list.map(r => {
+    const waText = encodeURIComponent(`Reminder: ${r.note} for ${r.disease} on ${r.date}`);
+    return `
+    <div class="reminder-item ${r.done ? 'done' : ''}">
+      <div class="meta">
+        <strong>${r.note}</strong>
+        ${r.date} · ${r.disease}
+      </div>
+      <div class="reminder-actions">
+        <a class="wa-link btn-small" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">Send to WhatsApp</a>
+        <button class="btn-ghost btn-small" data-toggle="${r.id}">${r.done ? 'Mark undone' : 'Mark done'}</button>
+        <button class="btn-danger-ghost btn-small" data-delete="${r.id}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  reminderList.querySelectorAll('[data-toggle]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const list = await loadReminders();
+      const item = list.find(x=>x.id===btn.dataset.toggle);
+      if (item) item.done = !item.done;
+      await saveReminders(list);
+      renderReminders(list);
+    });
+  });
+  reminderList.querySelectorAll('[data-delete]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      let list = await loadReminders();
+      list = list.filter(x=>x.id!==btn.dataset.delete);
+      await saveReminders(list);
+      renderReminders(list);
+    });
+  });
+}
+
+// ---------- Scan history (persisted via window.storage) ----------
+async function loadHistoryRaw(){
+  try{
+    const res = await window.storage.get('scan_history', false);
+    return res ? JSON.parse(res.value) : [];
+  }catch(e){ return []; }
+}
+async function saveHistoryEntry(name, confidence){
+  const list = await loadHistoryRaw();
+  list.unshift({ name, confidence, date: new Date().toLocaleDateString() });
+  await window.storage.set('scan_history', JSON.stringify(list.slice(0,20)), false).catch(()=>{});
+}
+async function loadHistory(){
+  const list = await loadHistoryRaw();
+  if (list.length === 0){ historySection.style.display='none'; return; }
+  historySection.style.display = 'block';
+  historyList.innerHTML = list.map(h=>`
+    <div class="history-item"><span>${h.name} — ${h.confidence}% confidence</span><span class="date">${h.date}</span></div>
+  `).join('');
+}
+
+// ---------- Suppliers (sample data) ----------
+const SUPPLIERS = [
+  { name:"Green Field Agro Store", role:"Fungicides & sprays", phone:"911234567890" },
+  { name:"Kisan Seva Kendra", role:"Seeds & fertilizer", phone:"911234567891" },
+  { name:"AgriCare Solutions", role:"Crop consultancy", phone:"911234567892" }
+];
+function renderSuppliers(){
+  const grid = document.getElementById('supplierGrid');
+  grid.innerHTML = SUPPLIERS.map(s=>{
+    const msg = encodeURIComponent(`Hello, I need help with: ${currentDiagnosisName || 'a crop issue'}`);
+    return `
+    <div class="supplier-card">
+      <h4>${s.name}</h4>
+      <div class="role">${s.role}</div>
+      <a class="wa-link" href="https://wa.me/${s.phone}?text=${msg}" target="_blank" rel="noopener">
+        Chat on WhatsApp
+      </a>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Init ----------
+(async function init(){
+  renderSuppliers();
+  const reminders = await loadReminders();
+  renderReminders(reminders);
+  await loadHistory();
+})();
+</script>
+</body>
+</html>
